@@ -12,9 +12,6 @@ updates:
       bun-all:
         patterns:
           - "*"
-    labels:
-      - "dependencies"
-      - "web"
 
   - package-ecosystem: "github-actions"
     directory: "/"
@@ -28,6 +25,3 @@ updates:
       github-actions-all:
         patterns:
           - "*"
-    labels:
-      - "dependencies"
-      - "ci"
