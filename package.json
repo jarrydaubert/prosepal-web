@@ -10,10 +10,11 @@
     "lint:fix": "biome check --write .",
     "format": "biome format --write .",
     "validate": "node scripts/validate-site.js",
-    "check": "bun run lint && bun run validate"
+    "check": "bun run lint && bun run validate",
+    "audit": "bun audit --audit-level=high"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.4.16",
-    "serve": "^14.2.6"
+    "@biomejs/biome": "^2.6.9",
+    "serve": "^14.2.8"
   }
 }
