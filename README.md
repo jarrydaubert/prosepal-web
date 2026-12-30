@@ -31,3 +31,17 @@ bun run check
 ```
 
 This runs Biome plus the static site validator. Vercel serves the committed `public/` directory.
+
+## Cinematic Homepage Verification
+
+The homepage uses a local, deterministic scroll timeline with no animation dependency. Run the site, then add `?scene=` to inspect a fixed timeline state without scrolling:
+
+```text
+http://localhost:3000/?scene=0
+http://localhost:3000/?scene=0.27
+http://localhost:3000/?scene=0.58
+http://localhost:3000/?scene=0.90
+http://localhost:3000/?scene=1
+```
+
+The full scene and asset map is in [`docs/CINEMATIC-HOMEPAGE.md`](docs/CINEMATIC-HOMEPAGE.md). Before handing off homepage changes, verify the fixed checkpoints at the documented viewports, keyboard-operate the final rail, and test with `prefers-reduced-motion: reduce` before running `bun run check`.
