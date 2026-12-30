@@ -31,6 +31,7 @@
   <link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/site.css">
+  <link rel="stylesheet" href="/css/cinema.css">
 
   <script type="application/ld+json">
   {
@@ -107,24 +108,132 @@
   </header>
 
   <main id="main-content">
-    <section class="hero">
-      <span class="hero-badge">
-        <span class="hero-badge-dot" aria-hidden="true"></span>
-        For hard-to-write cards
-      </span>
-      <h1>What to write when the words <span class="gradient-text">matter most</span></h1>
-      <p class="hero-subtitle">The sympathy card. The apology. The note you keep starting over. Prosepal turns the moment into three personal options you can make your own.</p>
-      <div class="hero-actions">
-        <a href="https://apps.apple.com/app/prosepal/id6757088726" class="store-badge" target="_blank" rel="noopener">
-          <img src="/app-store-badge.svg" alt="Download Prosepal on the App Store" width="178" height="53" fetchpriority="high">
-        </a>
+    <!--
+      Cinematic scroll scene. Authored as a normal-flow, fully readable
+      document; /js/cinema.js adds .cine-active to <html> to pin the stage
+      and drive the timeline. No-JS and reduced-motion users read this
+      content in ordinary flow. See docs/cinematic-homepage.md.
+    -->
+    <section class="cine" id="story">
+      <div class="cine-stage">
+
+        <div class="cine-world" aria-hidden="true">
+          <div class="cine-layer cine-dusk"></div>
+          <div class="cine-layer cine-glow"></div>
+          <div class="cine-layer cine-desk"></div>
+
+          <div class="cine-paper">
+            <ul class="paper-chips">
+              <li class="paper-chip">Occasion — Sympathy</li>
+              <li class="paper-chip">For — A close friend</li>
+              <li class="paper-chip">Detail — June's Sunday phone calls</li>
+            </ul>
+            <div class="paper-body">
+            <p class="paper-scrawl">
+              <span class="scrawl-line">Dear Maya,</span>
+              <span class="scrawl-line scrawl-faint">I don't know how to start this…</span>
+            </p>
+            <p class="paper-draft">
+              <span class="draft-line">Dear Maya,</span>
+              <span class="draft-line">I keep thinking about <s>how sad this all is</s> your mum's Sunday phone calls, and how she never once forgot.</span>
+              <span class="draft-line">I'm so sorry. Whenever you want to talk about her — or not talk at all — I'm here.</span>
+              <span class="draft-line draft-sign">— with love, Sam</span>
+            </p>
+            </div>
+          </div>
+
+          <div class="cine-frags">
+            <span class="cine-frag">the words won't come</span>
+            <span class="cine-frag">I keep starting over</span>
+            <span class="cine-frag">say something real</span>
+            <span class="cine-frag">"thinking of you" isn't enough</span>
+            <span class="cine-frag">she was always there</span>
+            <span class="cine-frag">don't make it sound borrowed</span>
+          </div>
+
+          <div class="cine-layer cine-tint"></div>
+          <div class="cine-layer cine-vignette"></div>
+          <div class="cine-layer cine-grain"></div>
+        </div>
+
+        <div class="cine-copy cine-intro">
+          <h1>Keep the moment.<br>Find the words.</h1>
+          <p class="cine-sub">For the cards that are hard to write — sympathy, thanks, an apology, love. Prosepal turns the moment and a few honest details into three message options you can make your own.</p>
+          <div class="cine-actions">
+            <a href="https://apps.apple.com/app/prosepal/id6757088726" class="store-badge" target="_blank" rel="noopener">
+              <img src="/app-store-badge.svg" alt="Download Prosepal on the App Store" width="178" height="53" fetchpriority="high">
+            </a>
+          </div>
+          <a href="/#features" class="scroll-cue cine-cue" aria-label="Scroll to explore Prosepal">
+            <span class="scroll-cue-arrow"></span>
+          </a>
+        </div>
+
+        <article class="cine-copy cine-panel cine-panel-a">
+          <h2>You don't need a perfect first sentence.</h2>
+          <p>Begin with what you already have — the occasion, who it's for, and the one detail you keep coming back to. Prosepal starts from there, not from a blank page.</p>
+        </article>
+
+        <article class="cine-copy cine-panel cine-panel-b">
+          <h2>Help with the words. Not ownership of them.</h2>
+          <p>Each draft is shaped around your details and your tone — never a script off the shelf. You choose the closest one, change what isn't you, and send it in your own voice.</p>
+        </article>
+
+        <section class="cine-journey" id="features" aria-label="How Prosepal works">
+          <header class="journey-header">
+            <h2>From the moment to the message</h2>
+            <p>Five short steps inside the iOS app.</p>
+          </header>
+
+          <div class="journey-rail" role="group" aria-roledescription="carousel" aria-label="Prosepal journey steps">
+            <button type="button" class="rail-btn rail-prev" aria-label="Previous step">
+              <span class="rail-arrow" aria-hidden="true"></span>
+            </button>
+            <ul class="rail-track" tabindex="0" aria-label="Journey steps, scroll horizontally">
+              <li class="rail-card">
+                <span class="rail-step">1</span>
+                <h3>Pick the moment</h3>
+                <p>Choose from 40 occasions — birthdays and weddings to sympathy, apology, and get well.</p>
+              </li>
+              <li class="rail-card">
+                <span class="rail-step">2</span>
+                <h3>Say who it's for</h3>
+                <p>14 relationship types, from close friend to colleague. Add their name and a detail worth keeping.</p>
+              </li>
+              <li class="rail-card">
+                <span class="rail-step">3</span>
+                <h3>Set tone and length</h3>
+                <p>Nine tones — heartfelt to funny to poetic — and three lengths guide the draft before a word is written.</p>
+              </li>
+              <li class="rail-card">
+                <span class="rail-step">4</span>
+                <h3>Read three drafts</h3>
+                <p>Every generation gives three distinct options built from your inputs. The first generation is free.</p>
+              </li>
+              <li class="rail-card">
+                <span class="rail-step">5</span>
+                <h3>Make it yours</h3>
+                <p>Edit the wording, copy it, and write it into the card. The message leaves in your voice, not ours.</p>
+              </li>
+            </ul>
+            <button type="button" class="rail-btn rail-next" aria-label="Next step">
+              <span class="rail-arrow" aria-hidden="true"></span>
+            </button>
+            <p class="rail-status visually-hidden" role="status" aria-live="polite"></p>
+          </div>
+
+          <div class="journey-cta">
+            <a href="https://apps.apple.com/app/prosepal/id6757088726" class="store-badge" target="_blank" rel="noopener">
+              <img src="/app-store-badge.svg" alt="Download Prosepal on the App Store" width="178" height="53" loading="lazy">
+            </a>
+            <p class="journey-note">The first generation is free. <a href="/messages/">Browse example messages</a> if you'd rather look first.</p>
+          </div>
+        </section>
+
       </div>
-      <a href="#features" class="scroll-cue" aria-label="Scroll to learn more">
-        <span class="scroll-cue-arrow"></span>
-      </a>
     </section>
 
-    <section class="section" id="features">
+    <section class="section" id="coverage">
       <header class="section-header">
         <span class="section-tag">What the app supports</span>
         <h2>Guided inputs, card-ready drafts</h2>
@@ -144,32 +253,6 @@
           <strong>9</strong>
           <span>Tones including heartfelt, casual, funny, formal, inspirational, playful, nostalgic, and poetic.</span>
         </div>
-      </div>
-
-    </section>
-
-    <section class="section" id="how-it-works">
-      <header class="section-header">
-        <span class="section-tag">How it works</span>
-        <h2>From stuck to written in seconds</h2>
-        <p>No prompt engineering, no generic list digging, and no pretending the first sentence is easy.</p>
-      </header>
-      <div class="steps">
-        <article class="step">
-          <div class="step-number">1</div>
-          <h3>Pick the moment</h3>
-          <p>Choose the occasion and who the card is for.</p>
-        </article>
-        <article class="step">
-          <div class="step-number">2</div>
-          <h3>Set tone and length</h3>
-          <p>Guide the output before the app writes anything.</p>
-        </article>
-        <article class="step">
-          <div class="step-number">3</div>
-          <h3>Choose your favorite</h3>
-          <p>Copy the best option and edit it into your own voice.</p>
-        </article>
       </div>
     </section>
 
@@ -198,7 +281,7 @@
       <h2>Find the words for your next card</h2>
       <p>The first generation is free.</p>
       <a href="https://apps.apple.com/app/prosepal/id6757088726" class="store-badge" target="_blank" rel="noopener">
-        <img src="/app-store-badge.svg" alt="Download Prosepal on the App Store" width="178" height="53">
+        <img src="/app-store-badge.svg" alt="Download Prosepal on the App Store" width="178" height="53" loading="lazy">
       </a>
     </section>
   </main>
@@ -219,6 +302,7 @@
   </footer>
 
   <script defer src="/js/site.js"></script>
+  <script defer src="/js/cinema.js"></script>
   <script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>

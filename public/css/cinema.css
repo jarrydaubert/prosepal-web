@@ -1,0 +1,803 @@
+/*
+ * Prosepal cinematic homepage.
+ *
+ * Two layout modes:
+ *  - Default (no .cine-active on <html>): normal-flow editorial document.
+ *    Used for no-JS, prefers-reduced-motion, short viewports, and crawlers.
+ *  - html.cine-active: the .cine section becomes a tall scroll track with a
+ *    sticky viewport stage. /js/cinema.js writes the custom properties
+ *    listed under "timeline channels" below; this file owns every visual
+ *    mapping from those channels.
+ *
+ * Z-index bands inside .cine-stage (documented contract):
+ *   0–9   world (background, glow, desk, paper, fragments, overlays)
+ *   20–29 narrative copy (intro, panel A, panel B)
+ *   30–39 journey rail and its controls (screen space, never world-scaled)
+ * The site header keeps its own z-index 200 from site.css.
+ */
+
+/* ---------------------------------------------------------------- tokens */
+
+:root {
+  /* palette (raw values live only here) */
+  --cine-paper: #f4ecdd;
+  --cine-paper-muted: #e7dcc6;
+  --cine-ink: #2c2721;
+  --cine-ink-soft: #6e6355;
+  --cine-bg: #151c26;
+  --cine-bg-deep: #0d131c;
+  --cine-dusk-blue: #232f42;
+  --cine-plum: #4a3a4d;
+  --cine-accent: #d4736b;
+  --cine-amber: #fbbf24;
+  --cine-border: rgba(255, 255, 255, 0.13);
+  --cine-paper-line: rgba(44, 39, 33, 0.14);
+  --cine-shadow: 0 30px 80px rgba(4, 8, 14, 0.5);
+  --cine-scrim: rgba(13, 19, 28, 0.55);
+
+  /* shape + type + motion */
+  --cine-radius: 12px;
+  --cine-radius-pill: 999px;
+  --cine-dur: 320ms;
+  --cine-ease: cubic-bezier(0.33, 0, 0.2, 1);
+  --cine-h1: clamp(2.5rem, 6vw, 4.1rem);
+  /* horizontal lean of the paper away from an active narrative panel;
+     0 below 1100px where panels overlay the paper with a scrim instead */
+  --paper-lean: 0vw;
+  /* how much the world dims while a narrative panel overlays it;
+     0 on wide screens where panels sit beside the paper */
+  --panel-dim: 0.45;
+  --cine-h2: clamp(1.7rem, 3.6vw, 2.6rem);
+  --cine-copy-w: 36rem;
+
+  /* scroll travel of the cinematic timeline (overridden on small screens) */
+  --cine-travel: 4200px;
+}
+
+/* -------------------------------------------------------------- utility */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ----------------------------------------------- timeline channel seeds */
+/*
+ * Defaults are the *finished* state so the static document reads complete.
+ * cinema.js resets them to their p=0 values in the same frame it activates.
+ */
+.cine-stage {
+  --p: 0;
+  --hero-x: 0; /* 0 hero held … 1 hero copy gone            */
+  --push: 0; /* camera push toward the paper              */
+  --frag: 1; /* fragment dispersion                       */
+  --chips: 1; /* guided detail chips settle on the paper   */
+  --draft: 1; /* drafted message reveal                    */
+  --na: 1; /* narrative A opacity   */
+  --na-y: 0px; /* narrative A translate */
+  --nb: 1;
+  --nb-y: 0px;
+  --soften: 0; /* world blur/tint under narrative B         */
+  --rail-y: 1; /* journey rail entrance                     */
+  --settle: 1; /* rail controls + final CTA fade            */
+  --par-x: 0px; /* pointer parallax (fine pointers only)     */
+  --par-y: 0px;
+}
+
+/* ============================================================ STATIC MODE
+   Normal document flow. This is also the reduced-motion experience. */
+
+.cine {
+  background:
+    radial-gradient(900px 480px at 50% -6%, rgba(212, 115, 107, 0.16), transparent 60%),
+    radial-gradient(640px 420px at 12% 12%, rgba(251, 191, 36, 0.07), transparent 64%);
+}
+
+.cine-stage {
+  display: flex;
+  flex-direction: column;
+  width: min(1120px, calc(100% - 2rem));
+  margin: 0 auto;
+  gap: clamp(2.5rem, 6vw, 4.5rem);
+  padding-block: clamp(3rem, 8vw, 5.5rem) clamp(3rem, 7vw, 5rem);
+}
+
+.cine-intro {
+  order: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.2rem;
+  text-align: center;
+}
+
+.cine-intro h1 {
+  max-width: 16ch;
+  font-size: var(--cine-h1);
+}
+
+.cine-sub {
+  max-width: var(--cine-copy-w);
+  color: var(--muted);
+  font-size: clamp(1.06rem, 2vw, 1.24rem);
+}
+
+.cine-world {
+  order: 2;
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+/* atmosphere layers only exist visually in cinematic mode */
+.cine-layer,
+.cine-frags,
+.paper-scrawl {
+  display: none;
+}
+
+.cine-panel {
+  order: 3;
+  align-self: center;
+  max-width: var(--cine-copy-w);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.cine-panel-b {
+  order: 4;
+}
+
+.cine-panel h2 {
+  font-size: var(--cine-h2);
+}
+
+.cine-panel p {
+  color: var(--muted);
+  font-size: clamp(1.02rem, 1.8vw, 1.15rem);
+}
+
+.cine-journey {
+  order: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+}
+
+/* ------------------------------------------------------------ the paper */
+
+.cine-paper {
+  position: relative;
+  width: min(560px, 100%);
+  padding: clamp(1.4rem, 4vw, 2.4rem) clamp(1.2rem, 4vw, 2.2rem);
+  border-radius: 6px;
+  background: linear-gradient(168deg, rgba(255, 255, 255, 0.5), transparent 38%), var(--cine-paper);
+  color: var(--cine-ink);
+  box-shadow: var(--cine-shadow);
+  transform: rotate(-0.6deg);
+}
+
+.paper-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0 0 1.1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.paper-chip {
+  padding: 0.28rem 0.7rem;
+  border: 1px solid var(--cine-paper-line);
+  border-radius: var(--cine-radius-pill);
+  background: rgba(255, 255, 255, 0.45);
+  color: var(--cine-ink-soft);
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+/* scrawl and draft occupy the same spot; the timeline crossfades them */
+.paper-body {
+  display: grid;
+  /* faint ruled lines so the not-yet-written page still reads as paper */
+  background-image: repeating-linear-gradient(
+    transparent 0,
+    transparent calc(1.6em - 1px),
+    var(--cine-paper-line) calc(1.6em - 1px),
+    var(--cine-paper-line) 1.6em
+  );
+  background-position: 0 0.35em;
+  min-height: 16em;
+}
+
+.paper-body > * {
+  grid-area: 1 / 1;
+}
+
+.paper-scrawl,
+.paper-draft {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.02rem, 2.2vw, 1.22rem);
+  line-height: 1.6;
+  letter-spacing: 0.005em;
+}
+
+.paper-scrawl .scrawl-line,
+.paper-draft .draft-line {
+  display: block;
+}
+
+.scrawl-faint {
+  color: var(--cine-ink-soft);
+  font-style: italic;
+}
+
+.paper-draft s {
+  color: var(--cine-ink-soft);
+  text-decoration-color: var(--cine-accent);
+  text-decoration-thickness: 2px;
+}
+
+.draft-line + .draft-line {
+  margin-top: 0.55rem;
+}
+
+.draft-sign {
+  color: var(--cine-ink-soft);
+  font-style: italic;
+}
+
+/* ------------------------------------------------------------- the rail */
+
+.journey-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  text-align: center;
+  align-items: center;
+}
+
+.journey-header h2 {
+  font-size: var(--cine-h2);
+}
+
+.journey-header p {
+  color: var(--muted);
+}
+
+.journey-rail {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.rail-track {
+  display: flex;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0.3rem 0.2rem 0.6rem;
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  border-radius: var(--cine-radius);
+}
+
+.rail-track::-webkit-scrollbar {
+  display: none;
+}
+
+.rail-track:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.rail-track.is-dragging {
+  scroll-snap-type: none;
+  cursor: grabbing;
+  user-select: none;
+}
+
+.rail-card {
+  flex: 0 0 min(280px, 76vw);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.15rem 1.2rem 1.3rem;
+  border: 1px solid var(--cine-border);
+  border-radius: var(--cine-radius);
+  background: rgba(31, 42, 56, 0.88);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.22);
+  scroll-snap-align: center;
+}
+
+.rail-step {
+  display: inline-grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: var(--cine-radius-pill);
+  background: var(--cine-amber);
+  color: var(--ink);
+  font-weight: 900;
+  font-size: 0.95rem;
+}
+
+.rail-card h3 {
+  font-size: 1.22rem;
+}
+
+.rail-card p {
+  color: var(--muted);
+  font-size: 0.97rem;
+}
+
+.rail-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--cine-border);
+  border-radius: var(--cine-radius-pill);
+  background: rgba(31, 42, 56, 0.88);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color var(--cine-dur) var(--cine-ease);
+}
+
+.rail-btn:hover {
+  border-color: var(--cine-accent);
+}
+
+.rail-btn[disabled] {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.rail-arrow {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(135deg);
+  margin-left: 0.2rem;
+}
+
+.rail-next .rail-arrow {
+  transform: rotate(-45deg);
+  margin-left: -0.2rem;
+}
+
+.journey-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8rem;
+  text-align: center;
+}
+
+.journey-note {
+  color: var(--muted);
+  font-size: 0.98rem;
+}
+
+/* ========================================================= CINEMATIC MODE */
+
+html.cine-active .cine {
+  /* virtual timeline: travel + one viewport of sticky stage */
+  height: calc(var(--cine-travel) + 100vh);
+  /* biome-ignore lint/suspicious/noDuplicateProperties: svh with vh fallback for older browsers */
+  height: calc(var(--cine-travel) + 100svh);
+  background: none;
+}
+
+html.cine-active .cine-stage {
+  position: sticky;
+  top: 0;
+  display: block;
+  width: 100%;
+  height: 100vh;
+  /* biome-ignore lint/suspicious/noDuplicateProperties: svh with vh fallback for older browsers */
+  height: 100svh;
+  margin: 0;
+  padding: 0;
+  overflow: clip;
+  isolation: isolate;
+  background: var(--cine-bg-deep);
+}
+
+/* ----- world (z 0–9) */
+
+html.cine-active .cine-world {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  /* push-in: one shared camera; origin sits on the paper */
+  transform-origin: 50% 60%;
+  transform: scale(calc(1 + var(--push) * 0.14));
+  will-change: transform;
+}
+
+html.cine-active .cine-layer {
+  position: absolute;
+  /* bleed so the push-in never exposes an edge */
+  inset: -8%;
+  display: block;
+}
+
+html.cine-active .cine-dusk {
+  z-index: 1;
+  background:
+    radial-gradient(120% 90% at 50% 108%, var(--cine-dusk-blue), transparent 62%),
+    linear-gradient(178deg, var(--cine-bg-deep) 4%, var(--cine-bg) 55%, #1a2230 100%);
+}
+
+/* window light falling into the room, warm against the dusk */
+html.cine-active .cine-glow {
+  z-index: 2;
+  background:
+    radial-gradient(56% 44% at 68% 26%, rgba(251, 191, 36, 0.14), transparent 70%),
+    radial-gradient(42% 38% at 30% 18%, rgba(212, 115, 107, 0.12), transparent 72%);
+  transform: translate3d(calc(var(--par-x) * 0.35), calc(var(--par-y) * 0.35), 0);
+}
+
+/* desk plane the paper rests on */
+html.cine-active .cine-desk {
+  z-index: 3;
+  background: linear-gradient(
+    182deg,
+    transparent 58%,
+    rgba(20, 16, 12, 0.55) 72%,
+    rgba(12, 10, 8, 0.85) 100%
+  );
+  transform: translate3d(calc(var(--par-x) * 0.55), calc(var(--par-y) * 0.55), 0);
+}
+
+html.cine-active .cine-paper {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  top: 50%;
+  width: min(560px, 86vw);
+  /*
+   * Composite motion of the hero object:
+   *  - starts low and small on the desk; the camera push brings it center
+   *  - leans away from whichever narrative panel is active (wide screens)
+   *  - rises and shrinks at the end to yield the lower stage to the rail
+   */
+  transform: translate(-50%, -50%)
+    translate3d(calc(var(--par-x) * 0.8), calc(var(--par-y) * 0.8), 0)
+    translateX(calc((var(--na) - var(--nb)) * var(--paper-lean)))
+    translateY(calc((1 - var(--push)) * 34vh)) translateY(calc(var(--rail-y) * -17vh))
+    rotate(calc(-0.6deg + var(--push) * 0.6deg))
+    scale(calc(0.62 + var(--push) * 0.38 - var(--rail-y) * 0.16));
+  will-change: transform;
+}
+
+/* opening scrawl sits where the draft will form, then hands over */
+html.cine-active .paper-scrawl {
+  display: block;
+  opacity: calc(1 - var(--chips) * 1.35);
+}
+
+html.cine-active .paper-chips {
+  opacity: 1;
+}
+
+html.cine-active .paper-chip {
+  /* staggered settle: each chip owns a slice of the --chips channel */
+  opacity: clamp(0, calc((var(--chips) - var(--chip-d)) / 0.45), 1);
+  transform: translateY(calc((1 - clamp(0, calc((var(--chips) - var(--chip-d)) / 0.45), 1)) * 8px));
+}
+
+html.cine-active .paper-chip:nth-child(1) {
+  --chip-d: 0;
+}
+html.cine-active .paper-chip:nth-child(2) {
+  --chip-d: 0.22;
+}
+html.cine-active .paper-chip:nth-child(3) {
+  --chip-d: 0.44;
+}
+
+html.cine-active .draft-line {
+  opacity: clamp(0, calc((var(--draft) - var(--line-d)) / 0.32), 1);
+  transform: translateY(
+    calc((1 - clamp(0, calc((var(--draft) - var(--line-d)) / 0.32), 1)) * 10px)
+  );
+}
+
+html.cine-active .draft-line:nth-child(1) {
+  --line-d: 0;
+}
+html.cine-active .draft-line:nth-child(2) {
+  --line-d: 0.2;
+}
+html.cine-active .draft-line:nth-child(3) {
+  --line-d: 0.42;
+}
+html.cine-active .draft-line:nth-child(4) {
+  --line-d: 0.62;
+}
+
+/* floating unfinished thoughts around the paper */
+html.cine-active .cine-frags {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: block;
+  transform: translate3d(calc(var(--par-x) * -1.2), calc(var(--par-y) * -1.2), 0);
+}
+
+html.cine-active .cine-frag {
+  position: absolute;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--cine-border);
+  border-radius: var(--cine-radius-pill);
+  background: rgba(21, 28, 38, 0.72);
+  color: var(--muted);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(0.82rem, 1.6vw, 1.02rem);
+  white-space: nowrap;
+  opacity: calc(0.92 - var(--frag) * 1.25);
+  transform: translate3d(calc(var(--frag) * var(--fx)), calc(var(--frag) * var(--fy)), 0)
+    rotate(calc(var(--fr) * (0.3 + var(--frag))));
+  will-change: transform, opacity;
+}
+
+/* resting positions + dispersion vectors (percentages of the stage) */
+html.cine-active .cine-frag:nth-child(1) {
+  left: 12%;
+  top: 24%;
+  --fx: -34vw;
+  --fy: -20vh;
+  --fr: -7deg;
+}
+html.cine-active .cine-frag:nth-child(2) {
+  left: 70%;
+  top: 20%;
+  --fx: 30vw;
+  --fy: -24vh;
+  --fr: 5deg;
+}
+html.cine-active .cine-frag:nth-child(3) {
+  left: 8%;
+  top: 58%;
+  --fx: -38vw;
+  --fy: 10vh;
+  --fr: -4deg;
+}
+html.cine-active .cine-frag:nth-child(4) {
+  left: 64%;
+  top: 66%;
+  --fx: 34vw;
+  --fy: 18vh;
+  --fr: 6deg;
+}
+html.cine-active .cine-frag:nth-child(5) {
+  left: 22%;
+  top: 76%;
+  --fx: -26vw;
+  --fy: 24vh;
+  --fr: -6deg;
+}
+html.cine-active .cine-frag:nth-child(6) {
+  left: 58%;
+  top: 38%;
+  --fx: 36vw;
+  --fy: -8vh;
+  --fr: 4deg;
+}
+
+/* ----- overlays (z 7–9) */
+
+/* plum dusk tint while narrative B reframes the world */
+html.cine-active .cine-tint {
+  z-index: 7;
+  background: linear-gradient(200deg, rgba(74, 58, 77, 0.55), rgba(13, 19, 28, 0.6));
+  opacity: calc(var(--soften) * 0.75 + var(--panel-dim) * max(var(--na), var(--nb)));
+}
+
+html.cine-active .cine-vignette {
+  z-index: 8;
+  background: radial-gradient(
+    118% 92% at 50% 46%,
+    transparent 48%,
+    rgba(7, 11, 17, calc(0.42 + var(--push) * 0.16)) 100%
+  );
+}
+
+html.cine-active .cine-grain {
+  z-index: 9;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+  opacity: 0.06;
+}
+
+/* focus softening: real blur on capable spans, tint-only elsewhere */
+@media (min-width: 768px) {
+  html.cine-active .cine-world {
+    filter: blur(calc(var(--soften) * 5px)) brightness(calc(1 - var(--soften) * 0.12))
+      saturate(calc(1 - var(--soften) * 0.12));
+    will-change: transform, filter;
+  }
+}
+
+/* ----- narrative copy (z 20–29) */
+
+html.cine-active .cine-copy {
+  position: absolute;
+  z-index: 20;
+  left: 50%;
+  width: min(var(--cine-copy-w), calc(100vw - 2.5rem));
+  transform: translateX(-50%);
+}
+
+html.cine-active .cine-intro {
+  top: max(12vh, 5.5rem);
+  gap: 1.1rem;
+  opacity: calc(1 - var(--hero-x) * 1.2);
+  transform: translateX(-50%) translateY(calc(var(--hero-x) * -9vh));
+  text-shadow: 0 2px 24px rgba(7, 11, 17, 0.6);
+}
+
+html.cine-active .cine-panel {
+  top: 50%;
+  padding: 1.4rem 1.6rem;
+  border-radius: var(--cine-radius);
+  background: radial-gradient(
+    120% 120% at 50% 40%,
+    var(--cine-scrim),
+    rgba(13, 19, 28, 0.2) 58%,
+    transparent 76%
+  );
+  text-shadow: 0 2px 18px rgba(7, 11, 17, 0.7);
+}
+
+html.cine-active .cine-panel-a {
+  opacity: var(--na);
+  transform: translateX(-50%) translateY(-50%) translateY(var(--na-y));
+}
+
+html.cine-active .cine-panel-b {
+  opacity: var(--nb);
+  transform: translateX(-50%) translateY(-50%) translateY(var(--nb-y));
+}
+
+/* wide screens: panels sit beside the paper instead of over it */
+@media (min-width: 1100px) {
+  html.cine-active .cine-stage {
+    --paper-lean: 11.5vw;
+    --panel-dim: 0;
+  }
+
+  html.cine-active .cine-panel {
+    left: auto;
+    width: min(30rem, 38vw);
+    text-align: left;
+    /* side-placed panels sit on the dark room, not the paper — the
+       overlay scrim is only needed when panels cover the paper (<1100px) */
+    background: none;
+  }
+
+  html.cine-active .cine-panel-a {
+    left: 7vw;
+    transform: translateY(-50%) translateY(var(--na-y));
+  }
+
+  html.cine-active .cine-panel-b {
+    right: 7vw;
+    transform: translateY(-50%) translateY(var(--nb-y));
+  }
+}
+
+/* ----- journey rail (z 30–39) */
+
+html.cine-active .cine-journey {
+  position: absolute;
+  z-index: 30;
+  inset-inline: 0;
+  bottom: 0;
+  gap: 0.9rem;
+  padding: 0.8rem clamp(0.9rem, 3vw, 2rem) max(env(safe-area-inset-bottom, 0px), 1rem);
+  background: linear-gradient(180deg, transparent, rgba(13, 19, 28, 0.82) 26%);
+  transform: translateY(calc((1 - var(--rail-y)) * 108%));
+  will-change: transform;
+}
+
+html.cine-active .journey-header {
+  opacity: var(--rail-y);
+}
+
+html.cine-active .journey-header p {
+  font-size: 0.95rem;
+}
+
+html.cine-active .journey-header h2 {
+  font-size: clamp(1.4rem, 2.6vw, 1.9rem);
+}
+
+html.cine-active .journey-rail {
+  width: min(1120px, 100%);
+  margin: 0 auto;
+}
+
+html.cine-active .journey-cta {
+  opacity: var(--settle);
+}
+
+/* visibility gates: hidden copy must leave the tab/reading order.
+   cinema.js flips data-vis as channels cross their thresholds. */
+html.cine-active [data-vis="hidden"] {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* ----- responsive tuning of the cinematic stage */
+
+@media (max-width: 767px) {
+  :root {
+    --cine-travel: 2600px;
+  }
+
+  html.cine-active .cine-world {
+    /* gentler push on phones */
+    transform: scale(calc(1 + var(--push) * 0.08));
+  }
+
+  html.cine-active .cine-paper {
+    width: min(420px, 90vw);
+  }
+
+  html.cine-active .cine-intro {
+    top: max(10vh, 4.8rem);
+  }
+
+  html.cine-active .cine-frag:nth-child(5),
+  html.cine-active .cine-frag:nth-child(6) {
+    display: none;
+  }
+
+  html.cine-active .rail-btn {
+    display: none;
+  }
+
+  html.cine-active .journey-rail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html.cine-active .journey-header p {
+    display: none;
+  }
+
+  html.cine-active .paper-draft,
+  html.cine-active .paper-scrawl {
+    font-size: 0.98rem;
+  }
+}
+
+@media (max-width: 767px) {
+  /* static mode phone tuning */
+  .rail-btn {
+    display: none;
+  }
+
+  .journey-rail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
